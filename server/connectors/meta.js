@@ -14,10 +14,12 @@ function qs(params) {
 }
 
 async function graph(path, params) {
-  let url = `https://graph.facebook.com/${env.META_API_VERSION}/${path}?` + qs(Object.assign({}, params, { access_token: env.META_ACCESS_TOKEN }));
+  // Token goes in the Authorization header, not the URL, so it never lands in logs or paging links
+  const headers = { Authorization: 'Bearer ' + env.META_ACCESS_TOKEN };
+  let url = `https://graph.facebook.com/${env.META_API_VERSION}/${path}?` + qs(params);
   const out = [];
   for (let page = 0; url && page < 100; page++) {
-    const body = await httpJson(url);
+    const body = await httpJson(url, { headers });
     if (!Array.isArray(body.data)) return body; // single object
     out.push(...body.data);
     url = body.paging && body.paging.next;
