@@ -156,3 +156,7 @@ svg { display: block; width: 100%; height: auto; }
 .tgt input { width: 100%; }
 .tgt-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 @media (max-width: 520px) { .tgt-grid { grid-template-columns: 1fr; } }
+
+/* Long Meta names (Sdd_Scheer_School_..._November) have no spaces – let them wrap instead of widening the page */
+.ai-text, .alert, .msg, .tgt-foot { overflow-wrap: anywhere; min-width: 0; }
+.grid > * { min-width: 0; }
