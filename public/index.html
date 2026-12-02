@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ZenX AI · Performance</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237656d9'/%3E%3Ctext x='16' y='22' font-size='16' font-family='Arial' font-weight='900' fill='white' text-anchor='middle'%3EZ%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="brand">ZEN<span>X AI</span></div>
+    <div class="tag">PERFORMANCE INTELLIGENCE</div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <div id="who" class="muted small"></div>
+      <button class="link small" data-act="logout" id="logoutBtn" hidden>Log out</button>
+    </div>
+  </aside>
+
+  <div id="shell">
+    <header id="topbar">
+      <button class="icon-btn" id="menuBtn" data-act="menu" aria-label="Menu">☰</button>
+      <div class="title-wrap">
+        <div class="crumb" id="crumb"></div>
+        <h1 id="pageTitle">Overview</h1>
+      </div>
+      <div class="controls">
+        <select id="clientSel" aria-label="Client"></select>
+        <select id="presetSel" aria-label="Date range"></select>
+        <span id="customDates" hidden>
+          <input type="date" id="fromIn" aria-label="From"> – <input type="date" id="toIn" aria-label="To">
+          <button data-act="applyDates">Apply</button>
+        </span>
+        <button class="icon-btn" data-act="refresh" title="Refresh from platforms">⟳</button>
+        <span class="live" id="live"><i></i><span id="liveText">Loading…</span></span>
+      </div>
+    </header>
+    <main id="content"></main>
+  </div>
+
+  <div id="login" hidden>
+    <form id="loginForm" class="card login-card">
+      <div class="brand">ZEN<span>X AI</span></div>
+      <p class="muted">Internal performance dashboard</p>
+      <label>Your name<input id="loginName" autocomplete="name" placeholder="e.g. Ravi"></label>
+      <label>Team password<input id="loginPass" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Sign in</button>
+      <p class="error" id="loginErr"></p>
+    </form>
+  </div>
+
+  <div id="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

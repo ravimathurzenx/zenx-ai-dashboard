@@ -1,0 +1,60 @@
+{
+  "clients": [
+    {
+      "id": "sample-wellness",
+      "name": "Sample – D2C Wellness",
+      "sample": true,
+      "sampleSpendFactor": 1.12,
+      "currency": "INR",
+      "timezone": "Asia/Kolkata",
+      "resultLabel": "bookings",
+      "resultUnit": "booking",
+      "goals": { "cprGoal": 400, "cprRed": 600, "maxCostPerVisit": 25, "targetConvRate": 0.05 },
+      "budgets": { "monthly": 600000, "meta": 420000, "google": 180000 },
+      "rules": { "trackingMinSpend": 500, "pauseMinSpend": 1500, "lowCtrMinImpressions": 20000 },
+      "campaignRules": [
+        { "match": "TOF", "trackResults": false, "trackingCheck": false },
+        { "match": "MOF", "freqCap": 2.0 }
+      ],
+      "platforms": {
+        "meta": { "accountId": "act_SAMPLE", "resultActionType": "offsite_conversion.custom.SAMPLE" },
+        "google": { "customerId": "000-000-0000" }
+      }
+    },
+    {
+      "id": "sample-education",
+      "name": "Sample – Education (Canada)",
+      "sample": true,
+      "currency": "CAD",
+      "timezone": "America/Toronto",
+      "resultLabel": "leads",
+      "resultUnit": "lead",
+      "goals": { "cprGoal": 30, "cprRed": 45, "maxCostPerVisit": 2, "targetConvRate": 0.08 },
+      "budgets": { "monthly": 20000, "meta": 9000, "google": 7000, "linkedin": 4000 },
+      "rules": { "trackingMinSpend": 25, "pauseMinSpend": 80, "lowCtrMinImpressions": 15000 },
+      "campaignRules": [{ "match": "TOF", "trackResults": false, "trackingCheck": false }],
+      "platforms": {
+        "meta": { "accountId": "act_SAMPLE2", "resultActionType": "lead" },
+        "google": { "customerId": "000-000-0001" },
+        "linkedin": { "accountId": "500000001", "resultMetric": "leads" }
+      }
+    },
+    {
+      "id": "sample-b2b",
+      "name": "Sample – B2B SaaS",
+      "sample": true,
+      "sampleSpendFactor": 0.8,
+      "currency": "USD",
+      "timezone": "America/New_York",
+      "resultLabel": "demo requests",
+      "resultUnit": "demo request",
+      "goals": { "cprGoal": 120, "cprRed": 180, "maxCostPerVisit": 6, "targetConvRate": 0.04 },
+      "budgets": { "monthly": 15000, "google": 9000, "linkedin": 6000 },
+      "rules": { "trackingMinSpend": 100, "pauseMinSpend": 300, "lowCtrMinImpressions": 10000 },
+      "platforms": {
+        "google": { "customerId": "000-000-0002" },
+        "linkedin": { "accountId": "500000002", "resultMetric": "both" }
+      }
+    }
+  ]
+}
