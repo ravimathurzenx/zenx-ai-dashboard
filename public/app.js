@@ -359,12 +359,43 @@ function overviewClient(d) {
         ${d.alertCounts.total > d.alerts.length ? `<button data-act="nav" data-page="alerts">View all ${d.alertCounts.total} →</button>` : ''}</div>
       <div>
         <div class="card" style="margin-bottom:14px"><h2>By platform</h2>${plats}<button class="link small" data-act="nav" data-page="performance">Campaign → ad set → ad breakdown →</button></div>
+        ${targetsCard(c)}
         <div class="card"><div class="row"><h2>Month pacing</h2>${PACE_LABEL[tp.status]}</div>
           ${paceBar(tp)}
           <p class="small muted">${money(tp.spend, cur)} spent${tp.budget ? ' of ' + money(tp.budget, cur) + ' (' + pct(tp.used, 0) + ')' : ''} · ${pct(tp.monthElapsed, 0)} of month gone · projected ${money(tp.projected, cur)}</p>
           <button class="link small" data-act="nav" data-page="pacing">Pacing by platform →</button></div>
       </div>
     </div>`;
+}
+
+/* ---------- Goals & budget (editable; saved on the server for the whole team) ---------- */
+function targetsCard(c) {
+  const cur = c.currency, cg = c.configGoals || {}, cb = c.configBudgets || {};
+  const box = (name, label, value, fallback) => `<label class="tgt"><span>${label}</span>
+    <input type="number" inputmode="decimal" min="0" step="any" name="${name}" value="${value == null ? '' : esc(value)}" placeholder="${fallback == null ? 'not set' : 'default ' + esc(fallback)}"></label>`;
+  const upd = c.targetsUpdated;
+  return `<div class="card" style="margin-bottom:14px"><div class="row"><h2>Goals &amp; budget</h2><span class="muted small">${esc(cur)}</span></div>
+    <form id="targetsForm" data-client="${esc(c.id)}" class="tgt-grid">
+      ${box('goals.cprGoal', 'Cost per ' + esc(c.resultUnit) + ' goal', c.goals.cprGoal, cg.cprGoal)}
+      ${box('goals.cprRed', 'Red line (pause above)', c.goals.cprRed, cg.cprRed)}
+      ${c.platforms.map(p => box('budgets.' + p, 'Monthly ' + esc(pname(p)) + ' budget', c.budgets[p], cb[p])).join('')}
+      ${c.platforms.length > 1 ? box('budgets.monthly', 'Total monthly budget (blank = sum)', c.budgets.monthly, cb.monthly) : ''}
+      <div class="tgt-foot"><button class="primary" type="submit">Save</button>
+        <span class="small faint">${upd ? 'Last changed' + (upd.by ? ' by ' + esc(upd.by) : '') + ' · ' + new Date(upd.at).toLocaleString() : 'Alerts, pacing and the AI summary use these values.'}</span></div>
+    </form></div>`;
+}
+
+async function saveTargets(form) {
+  const body = { goals: {}, budgets: {} };
+  form.querySelectorAll('input[name]').forEach(i => { const [grp, k] = i.name.split('.'); body[grp][k] = i.value.trim() === '' ? null : Number(i.value); });
+  const btn = form.querySelector('button'); btn.disabled = true;
+  try {
+    const j = await api('targets/' + encodeURIComponent(form.dataset.client), body);
+    const i = S.me.clients.findIndex(x => x.id === j.client.id);
+    if (i >= 0) S.me.clients[i] = j.client;
+    toast('Goals & budget saved');
+    load(true); refreshAlertCount();
+  } catch (err) { toast(err.message); btn.disabled = false; }
 }
 
 /* ---------- Performance (campaign → ad set → ad) ---------- */
@@ -544,7 +575,7 @@ function settingsView(d) {
     </div>
     <div class="card"><div class="row"><h2>Client connections</h2><span class="muted small">Clients, goals and budgets: ${esc(d.configFile)}</span></div>
       <div class="scroll"><table><thead><tr><th>Client</th><th>Platform</th><th>Account</th><th>Mode</th><th>Last status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="muted small">Credentials live in the server's .env file (never in the browser). Edit clients.json and restart the server to add clients or change goals.</p></div>`;
+      <p class="muted small">Credentials live in the server's .env file (never in the browser). Edit clients.json and restart the server to add clients. Goals and budgets can be changed on each client's Overview.</p></div>`;
 }
 
 /* ----------------------------- events ----------------------------- */
@@ -626,6 +657,7 @@ document.addEventListener('input', e => {
 document.addEventListener('submit', e => {
   if (e.target.id === 'askForm') { e.preventDefault(); const v = $('#askIn').value; ask(v); }
   if (e.target.id === 'loginForm') { e.preventDefault(); doLogin(); }
+  if (e.target.id === 'targetsForm') { e.preventDefault(); saveTargets(e.target); }
 });
 window.addEventListener('hashchange', () => { readHash(); renderChrome(); load(); });
 

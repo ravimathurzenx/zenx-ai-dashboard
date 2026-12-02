@@ -69,6 +69,8 @@ Edit `config/clients.json`. Remove `"sample": true` from a client and enter its 
 
 Restart the server after editing.
 
+**Goals & budget from the dashboard.** Each client's Overview has a *Goals & budget* card with boxes for the cost-per-result goal, the red line and each monthly platform budget. Saved values apply straight away to alerts, pacing and the AI summary for the whole team. No restart is needed. They are stored in `data/targets.json` and override `clients.json`. Leave a box blank to fall back to the `clients.json` value.
+
 ## 3. Connect the platforms
 
 Copy `.env.example` to `.env`, fill it in, and restart. Tokens stay on the server and never reach the browser.
@@ -121,6 +123,7 @@ server/data.js            fetching + caching + connection status
 server/rules.js           alerts engine + pacing
 server/ai.js              Claude analyst (context builder, summary, Q&A)
 server/state.js           resolved alerts + tracker (data/state.json)
+data/targets.json         goals & budgets edited in the dashboard
 public/                   the web interface (no build step)
 config/clients.json       your clients, goals, budgets, rules
 ```

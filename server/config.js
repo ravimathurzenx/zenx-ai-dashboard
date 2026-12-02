@@ -77,12 +77,59 @@ function normalizeClient(c) {
   };
 }
 
+/* ---------- Goals & budgets edited in the dashboard (data/targets.json) ----------
+   Values typed into the dashboard override clients.json, so the team can change a
+   goal or budget without a restart. A blank box falls back to clients.json. */
+
+const TARGETS_FILE = path.join(ROOT, 'data', 'targets.json');
+const GOAL_KEYS = ['cprGoal', 'cprRed'];
+const BUDGET_KEYS = ['monthly', ...PLATFORMS];
+
+let targets = {};
+try { targets = JSON.parse(fs.readFileSync(TARGETS_FILE, 'utf8')); } catch (_) { /* none saved yet */ }
+
+function applyTargets(c) {
+  const base = c.base || (c.base = { goals: Object.assign({}, c.goals), budgets: Object.assign({}, c.budgets) });
+  const t = targets[c.id] || {};
+  c.goals = Object.assign({}, base.goals);
+  c.budgets = Object.assign({}, base.budgets);
+  GOAL_KEYS.forEach(k => { if (t.goals && t.goals[k] != null) c.goals[k] = t.goals[k]; });
+  BUDGET_KEYS.forEach(k => { if (t.budgets && t.budgets[k] != null) c.budgets[k] = t.budgets[k]; });
+  c.targetsUpdated = t.updatedAt ? { at: t.updatedAt, by: t.updatedBy } : null;
+  return c;
+}
+
+// input: { goals: { cprGoal, cprRed }, budgets: { monthly, meta, ... } } – null/'' clears an override
+function setTargets(id, input, user) {
+  const c = getClient(id);
+  if (!c) throw new Error('Unknown client');
+  const clean = (keys, src) => {
+    const out = {};
+    keys.forEach(k => {
+      const v = src && src[k];
+      if (v === null || v === undefined || v === '') return;
+      const n = Number(v);
+      if (!isFinite(n) || n < 0 || n > 1e12) throw new Error(`"${k}" must be a positive number`);
+      out[k] = n;
+    });
+    return out;
+  };
+  const goals = clean(GOAL_KEYS, input.goals);
+  const budgets = clean(BUDGET_KEYS.filter(k => k === 'monthly' || c.platforms[k]), input.budgets);
+  if (goals.cprGoal != null && goals.cprRed != null && goals.cprRed < goals.cprGoal) throw new Error('Red line must be at or above the goal');
+  targets[id] = { goals, budgets, updatedAt: new Date().toISOString(), updatedBy: user || '' };
+  fs.mkdirSync(path.dirname(TARGETS_FILE), { recursive: true });
+  fs.writeFileSync(TARGETS_FILE + '.tmp', JSON.stringify(targets, null, 2));
+  fs.renameSync(TARGETS_FILE + '.tmp', TARGETS_FILE);
+  return applyTargets(c);
+}
+
 let loaded = null;
 function load() {
   const real = path.join(ROOT, 'config', 'clients.json');
   const file = fs.existsSync(real) ? real : path.join(ROOT, 'config', 'clients.example.json');
   const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-  loaded = { file, clients: (raw.clients || []).map(normalizeClient) };
+  loaded = { file, clients: (raw.clients || []).map(normalizeClient).map(applyTargets) };
   return loaded;
 }
 
@@ -90,4 +137,4 @@ function getClients() { return (loaded || load()).clients; }
 function getClient(id) { return getClients().find(c => c.id === id) || null; }
 function configFile() { return (loaded || load()).file; }
 
-module.exports = { env, ROOT, PLATFORMS, DEFAULT_RULES, getClients, getClient, configFile, reload: load };
+module.exports = { env, ROOT, PLATFORMS, DEFAULT_RULES, getClients, getClient, configFile, setTargets, reload: load };

@@ -2,7 +2,7 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 
-const { env, ROOT, getClients, getClient, configFile, PLATFORMS } = require('./config');
+const { env, ROOT, getClients, getClient, configFile, setTargets, PLATFORMS } = require('./config');
 const { getRows, getExtras, statusFor, clearCache, modeFor, testConnection } = require('./data');
 const { computeAlerts, computePacing, PLATFORM_NAME, LEVEL_NAME } = require('./rules');
 const { resolveRange, eachDay, agg, groupBy, round, emptyTotals, addRow, ratios, PRESETS } = require('./util');
@@ -89,6 +89,7 @@ function publicClient(c) {
     id: c.id, name: c.name, currency: c.currency, timezone: c.timezone, sample: c.sample,
     resultLabel: c.resultLabel, resultUnit: c.resultUnit, goals: c.goals, budgets: c.budgets,
     platforms: Object.keys(c.platforms),
+    configGoals: c.base && c.base.goals, configBudgets: c.base && c.base.budgets, targetsUpdated: c.targetsUpdated,
   };
 }
 
@@ -230,11 +231,11 @@ app.get('/api/pacing', wrap(async (req, res) => {
 
 async function aiContext(body) {
   const q = { preset: body.preset, from: body.from, to: body.to };
-  if (!body.client || body.client === 'all') return { ctx: await ai.allClientsContext(rangeFor(q)), key: 'all|' + JSON.stringify(q) };
+  if (!body.client || body.client === 'all') return { ctx: await ai.allClientsContext(rangeFor(q)), key: 'all|' + JSON.stringify(q) + JSON.stringify(getClients().map(c => [c.goals, c.budgets])) };
   const c = getClient(body.client);
   if (!c) throw new Error('Unknown client');
   const r = rangeFor(q)(c);
-  return { ctx: await ai.clientContext(c, r), key: `${c.id}|${r.from}|${r.to}` };
+  return { ctx: await ai.clientContext(c, r), key: `${c.id}|${r.from}|${r.to}|${JSON.stringify([c.goals, c.budgets])}` };
 }
 
 app.post('/api/ai/summary', wrap(async (req, res) => {
@@ -247,6 +248,15 @@ app.post('/api/ai/ask', wrap(async (req, res) => {
   if (!b.question || typeof b.question !== 'string') return res.status(400).json({ error: 'Ask a question' });
   const { ctx } = await aiContext(b);
   res.json(await ai.ask(ctx, b.question, b.history));
+}));
+
+// Goals & budget typed into the dashboard (Overview → Goals & budget)
+app.post('/api/targets/:client', wrap(async (req, res) => {
+  if (!getClient(req.params.client)) return res.status(404).json({ error: 'Unknown client' });
+  try {
+    const c = setTargets(req.params.client, req.body || {}, req.user);
+    res.json({ ok: true, client: publicClient(c) });
+  } catch (err) { res.status(400).json({ error: err.message }); }
 }));
 
 app.post('/api/refresh', (req, res) => { clearCache(); res.json({ ok: true }); });
